@@ -118,7 +118,7 @@ pip install -r requirements.txt
 streamlit run app.py     # the app
 python demo.py           # the same scenario in the terminal
 python eval.py           # the benchmark
-pytest -q                # 30 tests
+pytest -q                # 32 tests
 ```
 
 The app works without a key. To use an LLM, pick **LLM key** in the sidebar and paste one. Gemini and Groq both have free keys:
