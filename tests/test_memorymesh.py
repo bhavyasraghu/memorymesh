@@ -430,3 +430,64 @@ def test_weak_claim_about_a_known_past_period_is_rejected():
     # but genuinely new history (before anything we know) is still kept
     r = m.ingest("Back in 2022, Server A used Python 3.8.", source="engineer (slack)", observed_at="2025-04-01")[0]
     assert r.decision == Decision.COEXIST
+
+
+# ---- rejection gaps found in LLM mode ------------------------------------------------------------
+class _AcceptingLLM(_RejectingLLM):
+    """An LLM that waves everything through (REPLACE) and names attributes its own way."""
+    def __init__(self):
+        super().__init__("REPLACE")
+
+
+def test_weak_source_cannot_close_a_trusted_multivalued_fact():
+    m = MemoryMesh()
+    m.ingest("Server A uses Redis", "monitoring system", "2025-01-01")
+    rec = m.ingest("Server A no longer uses Redis", "rumor", "2025-02-01")[0]
+    assert rec.decision == Decision.REJECT
+    assert [x.value for x in m.memories.values() if x.is_active] == ["redis"]
+
+
+def test_needs_review_penalty_does_not_make_a_fact_easy_to_override():
+    m = MemoryMesh()
+    m.ingest("Server A uses Python 3.10", "team lead", "2024-01-01")
+    m.ingest("billing-service requires Python 3.10", "official changelog", "2024-02-01")   # 0.95
+    m.ingest("Server A migrated to Python 3.12", "official changelog", "2025-01-01")        # flags billing
+    billing = next(x for x in m.memories.values() if x.subject == "billing-service")
+    assert billing.status == Status.NEEDS_REVIEW and billing.confidence < 0.6
+    rec = m.ingest("billing-service requires Python 2.7", "rumor", "2025-02-01")[0]        # 0.30
+    assert rec.decision == Decision.REJECT
+
+
+def test_llm_attribute_drift_still_hits_the_trust_check():
+    m = MemoryMesh()
+    m.ingest("Server A uses Python 3.12", "official changelog", "2025-01-01")
+    from memorymesh.models import Fact
+    drifted = Fact(subject="server a", attribute="python", value="python 2.7", text="rumor says 2.7")
+    rec = m.ingest_fact(drifted, "rumor", "2025-02-01")
+    assert rec.decision == Decision.REJECT
+
+
+def test_llm_trust_note_only_compares_the_same_context():
+    from memorymesh.engine import _trust_note
+    from memorymesh.models import Fact
+    m = MemoryMesh()
+    m.ingest("Server A uses Python 3.12", "official changelog", "2025-01-01")           # global, 0.95
+    m.ingest("Server A uses Python 3.13 in staging", "engineer (slack)", "2025-03-01")  # staging, 0.75
+    rel = [x for x in m.memories.values()]
+    f = Fact(subject="server a", attribute="python_version", value="python 3.14", text="x", context="staging")
+    assert "within the" in _trust_note(f, rel, 0.60)    # 0.75 vs 0.60, not 0.95 vs 0.60
+
+
+def test_python_version_filed_under_uses_is_still_compared_and_rejected():
+    """The screenshot bug: an LLM files every Python version under multi-valued 'uses'."""
+    from memorymesh.models import Fact
+    m = MemoryMesh()
+    def f(v): return Fact(subject="server a", attribute="uses", value=v, text=v, multi_valued=True)
+    m.ingest_fact(f("python 3.12"), "official changelog", "2025-01-01")
+    rec = m.ingest_fact(f("python 2.7"), "forum post (unverified)", "2025-02-01")
+    assert rec.decision == Decision.REJECT
+    cur = [x.value for x in m.memories.values() if x.is_active]
+    assert cur == ["python 3.12"]
+    assert all(x.attribute == "python_version" for x in m.memories.values())
+    m.ingest_fact(f("redis"), "team lead", "2025-03-01")       # genuine tools stay under 'uses'
+    assert any(x.attribute == "uses" for x in m.memories.values())
