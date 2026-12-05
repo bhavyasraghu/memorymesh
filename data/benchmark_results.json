@@ -1,0 +1,441 @@
+{
+  "decision_accuracy": 1.0,
+  "decisions_correct": 36,
+  "decisions_total": 36,
+  "qa_accuracy": {
+    "MemoryMesh": 1.0,
+    "Vector store": 0.5294117647058824,
+    "Vector + recency": 0.47058823529411764,
+    "Key-value (last write wins)": 0.47058823529411764
+  },
+  "qa_total": 17,
+  "decision_rows": [
+    {
+      "stream": "infra (demo)",
+      "input": "Server A uses Python 3.10.",
+      "source": "engineer (slack)",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Server A uses Redis.",
+      "source": "team lead",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Server A uses Kafka.",
+      "source": "engineer (slack)",
+      "expected": "COEXIST",
+      "got": "COEXIST",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "billing-service requires Python 3.10.",
+      "source": "team lead",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Server A runs Python 3.10",
+      "source": "monitoring system",
+      "expected": "REINFORCE",
+      "got": "REINFORCE",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Priya leads the payments team.",
+      "source": "team lead",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Update: Server A migrated to Python 3.12 on 10 March 2025.",
+      "source": "official changelog",
+      "expected": "REPLACE",
+      "got": "REPLACE",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "In staging, Server A runs Python 3.13.",
+      "source": "engineer (slack)",
+      "expected": "COEXIST",
+      "got": "COEXIST",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Server A runs Python 2.7.",
+      "source": "forum post (unverified)",
+      "expected": "REJECT",
+      "got": "REJECT",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Server A uses Python 3.10.",
+      "source": "meeting notes",
+      "expected": "REJECT",
+      "got": "REJECT",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Server A runs Python 3.12.4.",
+      "source": "monitoring system",
+      "expected": "MODIFY",
+      "got": "MODIFY",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Back in 2022, Server A used Python 3.8.",
+      "source": "engineer (slack)",
+      "expected": "COEXIST",
+      "got": "COEXIST",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Server A no longer uses Redis.",
+      "source": "engineer (slack)",
+      "expected": "REPLACE",
+      "got": "REPLACE",
+      "ok": true
+    },
+    {
+      "stream": "infra (demo)",
+      "input": "Arjun took over the payments team in June 2025.",
+      "source": "team lead",
+      "expected": "REPLACE",
+      "got": "REPLACE",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul lives in Bangalore.",
+      "source": "user",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul's diet is vegetarian.",
+      "source": "user",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul's employer is Infosys.",
+      "source": "user",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul uses Spotify.",
+      "source": "user",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul uses Notion.",
+      "source": "user",
+      "expected": "COEXIST",
+      "got": "COEXIST",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul moved to Pune in August 2024.",
+      "source": "user",
+      "expected": "REPLACE",
+      "got": "REPLACE",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul lives in Bangalore.",
+      "source": "rumor",
+      "expected": "REJECT",
+      "got": "REJECT",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul lives in Pune, Hinjewadi.",
+      "source": "user",
+      "expected": "MODIFY",
+      "got": "MODIFY",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Back in 2021, Rahul's employer was TCS.",
+      "source": "user",
+      "expected": "COEXIST",
+      "got": "COEXIST",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul no longer uses Spotify.",
+      "source": "user",
+      "expected": "REPLACE",
+      "got": "REPLACE",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul's diet is vegan.",
+      "source": "user",
+      "expected": "REPLACE",
+      "got": "REPLACE",
+      "ok": true
+    },
+    {
+      "stream": "user profile",
+      "input": "Rahul's diet is vegan.",
+      "source": "meeting notes",
+      "expected": "REINFORCE",
+      "got": "REINFORCE",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "Project Atlas's budget is 50 lakh.",
+      "source": "meeting notes",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "Project Atlas's budget is 50 lakh.",
+      "source": "team lead",
+      "expected": "REINFORCE",
+      "got": "REINFORCE",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "Project Atlas's budget is 80 lakh.",
+      "source": "rumor",
+      "expected": "REJECT",
+      "got": "REJECT",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "Project Atlas's budget is 65 lakh.",
+      "source": "official changelog",
+      "expected": "REPLACE",
+      "got": "REPLACE",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "Project Atlas is led by Meera.",
+      "source": "team lead",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "Karthik took over Project Atlas in July 2024.",
+      "source": "team lead",
+      "expected": "REPLACE",
+      "got": "REPLACE",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "Server B runs Ubuntu 20.04.",
+      "source": "engineer (slack)",
+      "expected": "NEW",
+      "got": "NEW",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "On staging, Server B runs Ubuntu 24.04.",
+      "source": "engineer (slack)",
+      "expected": "COEXIST",
+      "got": "COEXIST",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "Server B runs Ubuntu 22.04.",
+      "source": "engineer (slack)",
+      "expected": "REPLACE",
+      "got": "REPLACE",
+      "ok": true
+    },
+    {
+      "stream": "project",
+      "input": "Server B runs Ubuntu 22.04.3.",
+      "source": "monitoring system",
+      "expected": "MODIFY",
+      "got": "MODIFY",
+      "ok": true
+    }
+  ],
+  "qa_rows": [
+    {
+      "question": "What Python version does Server A use?",
+      "expected": "python 3.12.4",
+      "MemoryMesh": "python 3.12.4",
+      "Vector store": "python 3.10",
+      "Vector + recency": "python 3.10",
+      "Key-value (last write wins)": "python 3.8"
+    },
+    {
+      "question": "Who leads the payments team?",
+      "expected": "arjun",
+      "MemoryMesh": "arjun",
+      "Vector store": "priya",
+      "Vector + recency": "arjun",
+      "Key-value (last write wins)": "arjun"
+    },
+    {
+      "question": "Where does Rahul live?",
+      "expected": "pune, hinjewadi",
+      "MemoryMesh": "pune, hinjewadi",
+      "Vector store": "bangalore",
+      "Vector + recency": "pune, hinjewadi",
+      "Key-value (last write wins)": "pune, hinjewadi"
+    },
+    {
+      "question": "What is Rahul's diet?",
+      "expected": "vegan",
+      "MemoryMesh": "vegan",
+      "Vector store": "vegan",
+      "Vector + recency": "vegan",
+      "Key-value (last write wins)": "vegan"
+    },
+    {
+      "question": "Who is Rahul's employer?",
+      "expected": "infosys",
+      "MemoryMesh": "infosys",
+      "Vector store": "infosys",
+      "Vector + recency": "vegan",
+      "Key-value (last write wins)": "tcs"
+    },
+    {
+      "question": "What is Project Atlas's budget?",
+      "expected": "65 lakh",
+      "MemoryMesh": "65 lakh",
+      "Vector store": "50 lakh",
+      "Vector + recency": "65 lakh",
+      "Key-value (last write wins)": "65 lakh"
+    },
+    {
+      "question": "Who leads Project Atlas?",
+      "expected": "karthik",
+      "MemoryMesh": "karthik",
+      "Vector store": "meera",
+      "Vector + recency": "karthik",
+      "Key-value (last write wins)": "karthik"
+    },
+    {
+      "question": "What OS does Server B run?",
+      "expected": "ubuntu 22.04.3",
+      "MemoryMesh": "ubuntu 22.04.3",
+      "Vector store": "ubuntu 22.04.3",
+      "Vector + recency": "ubuntu 22.04.3",
+      "Key-value (last write wins)": "ubuntu 22.04.3"
+    },
+    {
+      "question": "What Python version does Server A use in staging?",
+      "expected": "python 3.13",
+      "MemoryMesh": "python 3.13",
+      "Vector store": "python 3.13",
+      "Vector + recency": "python 3.10",
+      "Key-value (last write wins)": "python 3.8"
+    },
+    {
+      "question": "What OS does Server B run in staging?",
+      "expected": "ubuntu 24.04",
+      "MemoryMesh": "ubuntu 24.04",
+      "Vector store": "ubuntu 24.04",
+      "Vector + recency": "ubuntu 22.04.3",
+      "Key-value (last write wins)": "ubuntu 22.04.3"
+    },
+    {
+      "question": "What Python version does Server A use? (as of 2024-06-01)",
+      "expected": "python 3.10",
+      "MemoryMesh": "python 3.10",
+      "Vector store": "python 3.10",
+      "Vector + recency": "python 3.10",
+      "Key-value (last write wins)": "python 3.8"
+    },
+    {
+      "question": "What Python version did Server A use in 2022?",
+      "expected": "python 3.8",
+      "MemoryMesh": "python 3.8",
+      "Vector store": "python 3.10",
+      "Vector + recency": "python 3.8",
+      "Key-value (last write wins)": "python 3.8"
+    },
+    {
+      "question": "Who leads the payments team? (as of 2025-01-01)",
+      "expected": "priya",
+      "MemoryMesh": "priya",
+      "Vector store": "priya",
+      "Vector + recency": "arjun",
+      "Key-value (last write wins)": "arjun"
+    },
+    {
+      "question": "Where does Rahul live? (as of 2024-01-01)",
+      "expected": "bangalore",
+      "MemoryMesh": "bangalore",
+      "Vector store": "bangalore",
+      "Vector + recency": "pune, hinjewadi",
+      "Key-value (last write wins)": "pune, hinjewadi"
+    },
+    {
+      "question": "What is Rahul's diet? (as of 2024-06-01)",
+      "expected": "vegetarian",
+      "MemoryMesh": "vegetarian",
+      "Vector store": "vegan",
+      "Vector + recency": "vegan",
+      "Key-value (last write wins)": "vegan"
+    },
+    {
+      "question": "Who is Rahul's employer? (as of 2021-06-01)",
+      "expected": "tcs",
+      "MemoryMesh": "tcs",
+      "Vector store": "infosys",
+      "Vector + recency": "vegan",
+      "Key-value (last write wins)": "tcs"
+    },
+    {
+      "question": "What is Project Atlas's budget? (as of 2024-03-15)",
+      "expected": "50 lakh",
+      "MemoryMesh": "50 lakh",
+      "Vector store": "50 lakh",
+      "Vector + recency": "65 lakh",
+      "Key-value (last write wins)": "65 lakh"
+    }
+  ],
+  "engine": "rules"
+}
