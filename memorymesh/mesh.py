@@ -12,11 +12,11 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from .engine import llm_decide, rule_decide
-from .extractor import explain_unparsed, llm_extract, parse_date, rule_extract
+from .extractor import explain_unparsed, llm_extract, parse_date, refine_attribute, rule_extract
 from .llm import GeminiLLM, OpenAICompatLLM
 
 LLM = GeminiLLM | OpenAICompatLLM
-from .models import (GLOBAL_CONTEXT, Decision, DecisionRecord, Fact, Memory, Status, today_iso)
+from .models import (GLOBAL_CONTEXT, MULTI_VALUED_ATTRIBUTES, Decision, DecisionRecord, Fact, Memory, Status, today_iso)
 
 # Provenance: how much we trust each kind of source by default (editable in the UI).
 DEFAULT_SOURCES = {
@@ -181,6 +181,10 @@ class MemoryMesh:
     def ingest_fact(self, fact: Fact, source: str = "user", observed_at: Optional[str] = None,
                     extraction_engine: str = "rules") -> DecisionRecord:
         fact.subject = self._canonical_subject(fact.subject)
+        refined = refine_attribute(fact.attribute, fact.value)   # also covers facts that bypass the extractor
+        if refined != fact.attribute:
+            fact.attribute, fact.multi_valued = refined, refined in MULTI_VALUED_ATTRIBUTES
+        fact.attribute = self._canonical_attribute(fact)
         fact.valid_from = fact.valid_from or observed_at or today_iso()
         if observed_at and fact.valid_from > observed_at:
             # a fact can't have started after the message that reported it ("this week" said in March
@@ -202,6 +206,8 @@ class MemoryMesh:
                            f"is decided by the reliability numbers.)")
             elif llm_result:
                 decision, targets, reason = llm_result
+                if decision == Decision.REJECT:
+                    targets = rule_result[1] or targets   # what it contradicts is decided by the rules
                 engine = "llm"
                 if decision != rule_result[0]:
                     reason += f" (rule engine suggested {rule_result[0].value})"
@@ -350,6 +356,35 @@ class MemoryMesh:
 
     def contexts(self) -> list[str]:
         return sorted({m.context for m in self.memories.values()})
+
+    def _canonical_attribute(self, fact: Fact) -> str:
+        """Map an attribute onto the name already used for the same property of the same subject.
+
+        An LLM may call the same property `python`, `python_version` or `py_version`. If the new fact
+        gets a fresh name it has nothing to be checked against, so it is stored as NEW and a bad claim
+        slips past the trust check. Reuse the existing name when it clearly means the same thing.
+        """
+        known = {m.attribute for m in self.memories.values() if m.subject == fact.subject}
+        if fact.attribute in known:
+            return fact.attribute
+        key = _squash(fact.attribute)
+        for a in sorted(known):                       # python-version / python version / pythonversion
+            if _squash(a) == key:
+                return a
+        req = lambda a: bool(REQ_ATTR_RE.match(a)) or "require" in a or "depend" in a
+        new_words = set(fact.attribute.split("_")) - GENERIC_ATTR_WORDS - {""}
+        for a in sorted(known):
+            if req(a) != req(fact.attribute):
+                continue                              # never merge a requirement with a plain property
+            words = set(a.split("_")) - GENERIC_ATTR_WORDS - {""}
+            if words and new_words and (words <= new_words or new_words <= words):
+                # same property only if the values are the same kind of thing (python 3.12 vs python 3.10)
+                vals = [m.value for m in self.memories.values() if m.subject == fact.subject and m.attribute == a]
+                first = lambda v: v.split(" ")[0] if " " in v else ""
+                if any(first(v) and first(v) == first(fact.value) for v in vals) or \
+                        (not fact.multi_valued and new_words == words):
+                    return a
+        return fact.attribute
 
     def _canonical_subject(self, s: str) -> str:
         """Map 'server-a' / 'server a' / 'servera' onto one name."""

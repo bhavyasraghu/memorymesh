@@ -91,6 +91,26 @@ def infer_attribute(value: str, default: str) -> tuple[str, str]:
     return default, value
 
 
+# Attributes an LLM falls back on when it doesn't pick a specific one.
+GENERIC_ATTRIBUTES = {"uses", "uses_tool", "state", "tool", "tools", "technology", "tech", "stack", "runs",
+                      "running", "version", "software", "dependency", "service"}
+
+
+def refine_attribute(attribute: str, value: str) -> str:
+    """'uses = python 2.7' is a Python version, not one more tool in a list.
+
+    If the LLM filed a value under a generic attribute but the value names a known kind of thing
+    (python, node, an OS, a database ...), use the specific attribute. Single-valued attributes are
+    where conflicts get detected, so this is what lets a bad claim be compared and rejected.
+    """
+    if attribute not in GENERIC_ATTRIBUTES:
+        return attribute
+    for pat, attr, _ in VALUE_ATTRIBUTE_RULES:
+        if attr != "uses" and re.search(pat, value, re.I):
+            return attr
+    return attribute
+
+
 def _canonical_prefix_for(text: str) -> Optional[tuple[str, str]]:
     for pat, attr, prefix in VALUE_ATTRIBUTE_RULES:
         if prefix and re.search(pat, text, re.I):
@@ -310,6 +330,7 @@ Return JSON: {{"facts": [ {{
   "depends_on": "if this fact relies on another fact (e.g. a requirement), describe that fact briefly, else null"
 }} ] }}
 For requirements like "X requires Python 3.10" use attribute "requires_python_version".
+Put a version of software, an OS, a database or a cloud provider under its own attribute (python_version, node_version, os, database, cloud_provider), never under "uses": "Server A runs Python 2.7" -> attribute python_version, multi_valued false. Use "uses" only for tools in a list (redis, kafka, docker).
 Only extract what the text states. Return {{"facts": []}} if there is no fact."""
 
 
@@ -326,7 +347,7 @@ def llm_extract(llm, text: str, subjects: list[str], attributes: list[str],
     facts = []
     for f in data["facts"]:
         try:
-            attr = normalize_attribute(str(f["attribute"]))
+            attr = refine_attribute(normalize_attribute(str(f["attribute"])), normalize(str(f["value"])))
             vf = f.get("valid_from")
             if vf and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(vf)):
                 vf = None
@@ -336,7 +357,9 @@ def llm_extract(llm, text: str, subjects: list[str], attributes: list[str],
             facts.append(Fact(
                 subject=normalize(str(f["subject"])), attribute=attr, value=normalize(str(f["value"])),
                 text=text, context=ctx, valid_from=vf, negated=bool(f.get("negated", False)),
-                multi_valued=bool(mv) if mv is not None else attr in MULTI_VALUED_ATTRIBUTES,
+                # a refined attribute (python_version, os ...) is single-valued whatever the LLM said
+                multi_valued=(attr in MULTI_VALUED_ATTRIBUTES) if attr != normalize_attribute(str(f["attribute"]))
+                else (bool(mv) if mv is not None else attr in MULTI_VALUED_ATTRIBUTES),
                 depends_on_hint=f.get("depends_on") or None,
             ))
         except (KeyError, TypeError):

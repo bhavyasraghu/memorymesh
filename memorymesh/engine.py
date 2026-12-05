@@ -17,6 +17,15 @@ from .models import Decision, Fact, Memory, Status
 REJECT_MARGIN = 0.25  # new source must be within this much of existing confidence to override it
 
 
+def trust_of(m: Memory) -> float:
+    """How much to trust an existing memory when a new claim challenges it.
+
+    `confidence` is lowered when a dependency changes (needs review). That penalty says "go check
+    this", not "this source is now unreliable", so it must not make the memory easier to override.
+    """
+    return max(m.confidence, m.source_reliability)
+
+
 def refines(old: str, new: str) -> bool:
     """True when `new` is a more specific version of `old` (python 3.12 -> python 3.12.4)."""
     if old == new:
@@ -35,14 +44,14 @@ def _contradicts_known_past(fact: Fact, related: list[Memory], reliability: floa
         return None
     for m in related:
         covers = m.context == fact.context and m.valid_from and m.valid_from <= t and (not m.valid_to or t < m.valid_to)
-        if covers and m.value != fact.value and not m.negated and reliability < m.confidence - REJECT_MARGIN:
+        if covers and m.value != fact.value and not m.negated and reliability < trust_of(m) - REJECT_MARGIN:
             return m
     return None
 
 
 def _reject_past(fact: Fact, m: Memory, reliability: float):
     return Decision.REJECT, [m.id], (
-        f"Claims '{fact.value}' for {fact.valid_from}, but '{m.value}' (confidence {m.confidence:.2f}) is already "
+        f"Claims '{fact.value}' for {fact.valid_from}, but '{m.value}' (confidence {trust_of(m):.2f}) is already "
         f"known for that time and this source is much less reliable ({reliability:.2f}). Kept for audit, not used for answers.")
 
 
@@ -85,6 +94,12 @@ def rule_decide(fact: Fact, related: list[Memory], reliability: float) -> tuple[
         if fact.negated:
             hits = [m for m in same_ctx if m.value == fact.value and not m.negated]
             if hits:
+                strongest = max(hits, key=trust_of)
+                if reliability < trust_of(strongest) - REJECT_MARGIN:
+                    return Decision.REJECT, [m.id for m in hits], (
+                        f"Says '{fact.value}' is no longer true, but it is held with confidence "
+                        f"{trust_of(strongest):.2f} and this source is much less reliable ({reliability:.2f}). "
+                        f"Kept for audit, not used for answers.")
                 return Decision.REPLACE, [m.id for m in hits], (
                     f"'{fact.value}' is explicitly no longer true; closing its validity window.")
             return Decision.NEW, [], "Negation with nothing matching to close; recorded."
@@ -103,14 +118,15 @@ def rule_decide(fact: Fact, related: list[Memory], reliability: float) -> tuple[
             f"stored as historical instead of overwriting.")
 
     restates_old = any(h.value == fact.value and h.context == fact.context for h in historical)
-    if restates_old and reliability <= cur.confidence:
+    cur_trust = trust_of(cur)
+    if restates_old and reliability <= cur_trust:
         return Decision.REJECT, [cur.id], (
             f"Restates an outdated value ('{fact.value}') that was already superseded by "
-            f"'{cur.value}'; source is not more reliable ({reliability:.2f} ≤ {cur.confidence:.2f}).")
+            f"'{cur.value}'; source is not more reliable ({reliability:.2f} ≤ {cur_trust:.2f}).")
 
-    if reliability < cur.confidence - REJECT_MARGIN:
+    if reliability < cur_trust - REJECT_MARGIN:
         return Decision.REJECT, [cur.id], (
-            f"Contradicts '{cur.value}' (confidence {cur.confidence:.2f}) but the source is much less "
+            f"Contradicts '{cur.value}' (confidence {cur_trust:.2f}) but the source is much less "
             f"reliable ({reliability:.2f}). Kept for audit, not used for answers.")
 
     if fact.negated:
@@ -153,11 +169,11 @@ Trust check (already computed, do not recompute): {trust}
 Return JSON: {{"decision": "...", "target_ids": ["ids of the existing memories involved"], "reason": "one sentence"}}"""
 
 
-def _trust_note(related: list[Memory], reliability: float) -> str:
-    active = [m for m in related if m.is_active]
+def _trust_note(fact: Fact, related: list[Memory], reliability: float) -> str:
+    active = [m for m in related if m.is_active and m.context == fact.context]
     if not active:
-        return "nothing active to compare against."
-    top = max(m.confidence for m in active)
+        return "nothing active in this context to compare against."
+    top = trust_of(max(active, key=lambda m: m.valid_from or ""))
     gap = top - reliability
     if gap > REJECT_MARGIN:
         return (f"new source {reliability:.2f} is {gap:.2f} below the existing confidence {top:.2f}, more than "
@@ -178,7 +194,7 @@ def llm_decide(llm, fact: Fact, related: list[Memory], reliability: float) -> Op
         cardinality="multi-valued" if fact.multi_valued else "single-valued",
         value=fact.value, neg=" (NEGATED: no longer true)" if fact.negated else "",
         context=fact.context, valid_from=fact.valid_from, rel=reliability,
-        text=fact.text.replace('"', "'"), existing=existing, trust=_trust_note(related, reliability)))
+        text=fact.text.replace('"', "'"), existing=existing, trust=_trust_note(fact, related, reliability)))
     if not isinstance(data, dict):
         return None
     try:
