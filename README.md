@@ -1,6 +1,6 @@
 # MemoryMesh
 
-Conflict-aware long-term memory for AI agents. Built for **SNH-AI-03**.
+Conflict-aware long-term memory for AI agents. Built for **SNH-AI-03** (SpectoV National Hackathon, AI track).
 
 Most agent memory is a pile of text chunks: store everything, retrieve whatever looks similar, and hope the model sorts it out. That breaks as soon as facts change. Ask a vector store "what Python version does Server A run?" after a migration and it will happily return the old version, because the old sentence matches the question just as well as the new one.
 
@@ -111,6 +111,8 @@ Anything that can't be turned into a fact is never silently dropped. It's listed
 Needs Python 3.10 or newer.
 
 ```bash
+git clone https://github.com/bhavyasraghu/memorymesh.git
+cd memorymesh
 pip install -r requirements.txt
 
 streamlit run app.py     # the app
@@ -132,7 +134,7 @@ The app works without a key. To use an LLM, pick **LLM key** in the sidebar and 
 
 You can also put the key in a `.env` file (copy `.env.example`) or set `LLM_API_KEY` in your environment, then run `python demo.py --llm` or `python eval.py --llm`. To pin a specific model, use **Model settings** in the sidebar or set `LLM_MODEL`.
 
-There's also a notebook, `MemoryMesh_demo.ipynb`, that runs the whole thing on Kaggle with saved outputs.
+There's also a notebook, `MemoryMesh_demo.ipynb`, that runs the demo and the benchmark with saved outputs, so you can see the results on GitHub without running anything. It works locally, on Colab or on Kaggle.
 
 ## Using the app
 
