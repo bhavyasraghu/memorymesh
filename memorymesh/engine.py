@@ -27,6 +27,25 @@ def refines(old: str, new: str) -> bool:
     return bool(old_t) and old_t < new_t
 
 
+def _contradicts_known_past(fact: Fact, related: list[Memory], reliability: float):
+    """A claim about an earlier period is only harmless history if nothing more trusted already
+    says what was true back then. Returns the memory it contradicts, or None."""
+    t = fact.valid_from
+    if not t:
+        return None
+    for m in related:
+        covers = m.context == fact.context and m.valid_from and m.valid_from <= t and (not m.valid_to or t < m.valid_to)
+        if covers and m.value != fact.value and not m.negated and reliability < m.confidence - REJECT_MARGIN:
+            return m
+    return None
+
+
+def _reject_past(fact: Fact, m: Memory, reliability: float):
+    return Decision.REJECT, [m.id], (
+        f"Claims '{fact.value}' for {fact.valid_from}, but '{m.value}' (confidence {m.confidence:.2f}) is already "
+        f"known for that time and this source is much less reliable ({reliability:.2f}). Kept for audit, not used for answers.")
+
+
 def rule_decide(fact: Fact, related: list[Memory], reliability: float) -> tuple[Decision, list[str], str]:
     """related = non-rejected memories with the same (subject, attribute)."""
     multi = bool(fact.multi_valued)
@@ -48,6 +67,9 @@ def rule_decide(fact: Fact, related: list[Memory], reliability: float) -> tuple[
         # older info about a period we already know ended -> historical backfill
         older = [m for m in historical if m.context == fact.context and t and m.valid_from and t < m.valid_from]
         if older and not multi:
+            known = _contradicts_known_past(fact, related, reliability)
+            if known:
+                return _reject_past(fact, known, reliability)
             return Decision.COEXIST, [min(older, key=lambda m: m.valid_from).id], (
                 f"Describes an earlier period ({t}); stored as historical, no conflict with later facts.")
         if other_ctx:
@@ -73,6 +95,9 @@ def rule_decide(fact: Fact, related: list[Memory], reliability: float) -> tuple[
     # 3. single-valued conflict in the same context
     cur = max(same_ctx, key=lambda m: m.valid_from or "")
     if t and cur.valid_from and t < cur.valid_from:
+        known = _contradicts_known_past(fact, related, reliability)
+        if known:
+            return _reject_past(fact, known, reliability)
         return Decision.COEXIST, [cur.id], (
             f"Describes an earlier period ({t}) than the current value (since {cur.valid_from}); "
             f"stored as historical instead of overwriting.")

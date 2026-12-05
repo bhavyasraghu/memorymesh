@@ -164,7 +164,7 @@ class MemoryMesh:
         """Extract facts from text and integrate each one. Returns the decisions made."""
         facts, engine = None, "rules"
         if self.use_llm:
-            facts = llm_extract(self.llm, text, self.subjects(), self.attributes())
+            facts = llm_extract(self.llm, text, self.subjects(), self.attributes(), said_on=observed_at)
             engine = "llm" if facts is not None else "rules"
         if facts is None:
             facts = rule_extract(text, reference=observed_at)
@@ -182,6 +182,10 @@ class MemoryMesh:
                     extraction_engine: str = "rules") -> DecisionRecord:
         fact.subject = self._canonical_subject(fact.subject)
         fact.valid_from = fact.valid_from or observed_at or today_iso()
+        if observed_at and fact.valid_from > observed_at:
+            # a fact can't have started after the message that reported it ("this week" said in March
+            # must not be read as this week in December)
+            fact.valid_from = observed_at
         rel = self.reliability(source)
         related = [m for m in self.memories.values()
                    if m.key == (fact.subject, fact.attribute) and m.status != Status.REJECTED]

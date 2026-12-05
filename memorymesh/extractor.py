@@ -294,6 +294,7 @@ def _rule_extract_one(text: str, reference: Optional[str] = None) -> list[Fact]:
 EXTRACT_PROMPT = """You extract atomic facts for a long-term AI memory system.
 
 Text: "{text}"
+Said on: {said_on} (resolve relative dates like "last week" or "this week" against this date)
 
 Known subjects (reuse these exact names when the text refers to the same thing): {subjects}
 Known attributes (reuse when they mean the same thing): {attributes}
@@ -312,9 +313,11 @@ For requirements like "X requires Python 3.10" use attribute "requires_python_ve
 Only extract what the text states. Return {{"facts": []}} if there is no fact."""
 
 
-def llm_extract(llm, text: str, subjects: list[str], attributes: list[str]) -> Optional[list[Fact]]:
+def llm_extract(llm, text: str, subjects: list[str], attributes: list[str],
+                said_on: Optional[str] = None) -> Optional[list[Fact]]:
     data = llm.json_call(EXTRACT_PROMPT.format(
         text=text.replace('"', "'"),
+        said_on=said_on or date.today().isoformat(),
         subjects=", ".join(sorted(subjects)[:60]) or "none yet",
         attributes=", ".join(sorted(attributes)[:60]) or "none yet",
     ))
