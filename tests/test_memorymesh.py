@@ -393,3 +393,40 @@ def test_gemini_busy_model_falls_back_and_clears_error(monkeypatch):
     g.models, g.model_in_use, g.last_error, g._client = ["busy", "backup"], "busy", "old error", Client()
     assert g.json_call("x") == {"ok": True}
     assert g.model_in_use == "backup" and g.last_error is None
+
+
+# ---- dates from the LLM ---------------------------------------------------------------------------
+class _FutureDateLLM:
+    """Reads 'this week' as the real current week, the way an LLM without the message date might."""
+    provider_name, available, model_in_use, last_error = "fake", True, "x", None
+
+    def json_call(self, prompt):
+        if prompt.startswith("You extract") and "moved over" in prompt:
+            return {"facts": [{"subject": "server a", "attribute": "python_version", "value": "python 3.12",
+                               "context": "global", "valid_from": "2026-12-01", "negated": False,
+                               "multi_valued": False, "depends_on": None}]}
+        return None
+
+    def text_call(self, prompt):
+        return None
+
+
+def test_fact_cannot_start_after_the_message_that_reported_it():
+    m = MemoryMesh(llm=_FutureDateLLM())
+    m.ingest("Server A uses Python 3.10.", source="engineer (slack)", observed_at="2024-01-15")
+    r = m.ingest("we got Server A moved over to Python 3.12 this week", source="official changelog",
+                 observed_at="2025-03-10")[0]
+    assert m.memories[r.new_memory_id].valid_from == "2025-03-10"
+    assert m.ingest("Server A runs Python 2.7.", source="forum post (unverified)",
+                    observed_at="2025-03-20")[0].decision == Decision.REJECT
+
+
+def test_weak_claim_about_a_known_past_period_is_rejected():
+    m, _ = mesh_with(("Server A uses Python 3.10.", "monitoring system", "2024-01-01"),
+                     ("Server A migrated to Python 3.12.", "official changelog", "2025-03-01"))
+    # claims something different for a period monitoring already covered
+    r = m.ingest("Server A runs Python 2.7.", source="rumor", observed_at="2024-06-01")[0]
+    assert r.decision == Decision.REJECT
+    # but genuinely new history (before anything we know) is still kept
+    r = m.ingest("Back in 2022, Server A used Python 3.8.", source="engineer (slack)", observed_at="2025-04-01")[0]
+    assert r.decision == Decision.COEXIST
